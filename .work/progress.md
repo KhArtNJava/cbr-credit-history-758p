@@ -38,8 +38,13 @@
 - `/tmp/opencode/xmlexp/` — консолька: генерация XML через экспортер + валидация (XsdCatalogService, XsdValidator).
 - `/tmp/opencode/uid_c/` — референс алгоритма УИД ЦБ.
 
-### НЕЗАКОММИЧЕНО (коммитить/пушить ТОЛЬКО по просьбе)
-Изменены: Applications.razor, ApplicationNew.razor, ApplicationDetails.razor, CreditApplication.cs, Program.cs,
-ApplicationStore.cs, XsdCatalogService.cs.
-Новые: ApplicationsXmlExporter.cs, References.cs, UidGenerator.cs, XsdValidator.cs (+ .work/).
-HEAD: `3e198b2` (main, запушен).
+### 2026-12-01: новое обращение «Вектор Сталь»
+Добавлена запись `f961c7eb-3159-4bb9-bdad-7291e4602818`: заявитель ЮЛ ООО «Вектор Сталь» (кредит 25 000 000,00 RUB),
+поручители: ФЛ Смирнов А.С. + ЮЛ ООО «ПромГарант»; источник — АО «Тимер Банк» (ИНН 1653016689, ОГРН 1021600000146,
+лицензия № 1581 — с timerbank.ru/about/details). Общий УИД `79dab160-f550-185e-bcb4-294a643f6587-e`.
+XML валиден (0 ошибок), эндпоинт 200. В data/applications.json — 2 записи.
+
+### Git (запушено)
+- `4ccdddb` — переделка ТТ 5.1 (модель, формы, экспортер, валидатор, УИД, справочники, эндпоинт, миграция)
+- `2798a6c` — data/applications.json + .work/progress.md в репозитории (ignore снят)
+- `ccf9f21` — данные: обращение «Вектор Сталь» (HEAD, main)
