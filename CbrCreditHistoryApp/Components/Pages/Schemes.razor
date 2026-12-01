@@ -1,0 +1,62 @@
+@page "/schemes"
+@using CbrCreditHistoryApp.Services
+@using CbrCreditHistoryApp.Models
+
+@inject XsdCatalogService Xsd
+
+<PageTitle>XSD-схемы 5.1 — Каталог документации ЦБ</PageTitle>
+
+<div class="p-4">
+    <h1 class="h3 mb-2">XSD-схемы ТТ 5.1</h1>
+    <p class="text-secondary">
+        Официальный архив схем (сборка 17.11.2025). Корень документа — <code>&lt;Document&gt;</code>,
+        версии в атрибутах, описания — в <code>xs:annotation</code>.
+    </p>
+
+    @if (!Xsd.HasLocalXsd)
+    {
+        <div class="alert alert-warning">
+            Локальный каталог <code>tt_5_1/</code> с XSD-схемами не найден.
+            Скачайте архив
+            <a href="https://www.cbr.ru/Content/Document/File/185178/tech_5_1_19112025.zip"
+               target="_blank" rel="noopener">tech_5_1_19112025.zip</a>
+            и распакуйте в каталог <code>tt_5_1/</code> рядом с приложением.
+        </div>
+    }
+    else
+    {
+        var files = Xsd.BuildCatalog();
+
+        <div class="row g-3">
+            @foreach (var f in files)
+            {
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="card shadow-sm h-100 @(f.Name == "Main.xsd" ? "border-success" : "")">
+                        <div class="card-body">
+                            <h2 class="h6 card-title text-success mb-1">@f.Name</h2>
+                            <p class="card-text small mb-3">@f.Role</p>
+                            <div class="d-flex flex-wrap gap-2 small">
+                                <span class="badge text-bg-secondary">@f.ElementCount элементов</span>
+                                <span class="badge text-bg-secondary">@f.TypeCount типов</span>
+                                <span class="badge text-bg-secondary">@f.AnnotationCount аннотаций</span>
+                            </div>
+                            @if (f.TopTypes.Count > 0)
+                            {
+                                <div class="mt-2 small text-secondary">
+                                    Типы:
+                                    @foreach (var t in f.TopTypes)
+                                    {
+                                        <code>@t</code><text> </text>
+                                    }
+                                </div>
+                            }
+                            <div class="mt-3">
+                                <a class="btn btn-sm btn-outline-success" href="schemes/@f.Name">Детально (дерево) →</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

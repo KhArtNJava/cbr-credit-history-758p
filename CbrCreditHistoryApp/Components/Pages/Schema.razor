@@ -1,0 +1,51 @@
+@page "/schemes/{Name}"
+@using CbrCreditHistoryApp.Services
+@using CbrCreditHistoryApp.Models
+
+@inject XsdCatalogService Xsd
+
+<PageTitle>Схема @Name — Каталог документации ЦБ</PageTitle>
+
+<div class="p-4">
+    @if (Node is null)
+    {
+        <div class="alert alert-warning">
+            Схема <strong>@Name</strong> не найдена в локальном каталоге <code>tt_5_1/</code>.
+            <a class="ms-1" href="schemes">← К каталогу схем</a>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+            <div>
+                <h1 class="h3 mb-1">@Name</h1>
+                <p class="text-secondary mb-0">
+                    Верхнеуровневых деклараций: @Node.Children.Count · узлов в дереве: @Node.CountAll()
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" @onclick="ExpandAll">Развернуть всё</button>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="CollapseAll">Свернуть всё</button>
+                <a class="btn btn-sm btn-outline-primary" href="schemes">← Каталог схем</a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body xsd-tree">
+                <XsdTree Node="Node" Deep="DeepExpanded" />
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Name { get; set; }
+
+    private XsdNode? Node { get; set; }
+    private bool DeepExpanded { get; set; }
+
+    protected override void OnParametersSet() => Node = Xsd.GetSchemaTree(Name ?? string.Empty);
+
+    private void ExpandAll()  => DeepExpanded = true;
+    private void CollapseAll() => DeepExpanded = false;
+}

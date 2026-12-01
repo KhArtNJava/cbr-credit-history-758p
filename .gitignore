@@ -1,0 +1,14 @@
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# Intermediate OCR rasters (regeneratable from cbr_doc.pdf / u7186.pdf)
+*.pgm
+pages/
+u7186_pages/
+
+# Editor / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store

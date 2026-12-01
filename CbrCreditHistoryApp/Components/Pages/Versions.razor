@@ -1,0 +1,65 @@
+@page "/versions"
+@using CbrCreditHistoryApp.Models
+
+<PageTitle>Версии ТТ — Каталог документации ЦБ</PageTitle>
+
+<div class="p-4">
+    <h1 class="h3 mb-2">Версии ТТ</h1>
+    <p class="text-secondary">
+        «Технические требования к формированию показателей кредитной информации» —
+        разработаны ЦБ по п. 1.6 раздела 1 приложения 3 к 758-П.
+        Все версии — в <a href="https://www.cbr.ru/ckki/poryadok-formirovaniya-kreditnoy-istorii/"
+                         target="_blank" rel="noopener">официальном каталоге ЦБ</a>.
+    </p>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Версия</th>
+                        <th>Период действия</th>
+                        <th>Примечание</th>
+                        <th class="text-end pe-3">Документы</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in TtCatalog.Versions)
+                    {
+                        <tr class="@(v.IsCurrent ? "table-success" : "")">
+                            <td class="ps-3">
+                                <strong>@v.Number</strong>
+                                @if (v.IsCurrent)
+                                {
+                                    <span class="badge ms-2 bg-success-subtle text-success-emphasis">актуальная</span>
+                                }
+                            </td>
+                            <td>@v.Validity</td>
+                            <td>@v.Note</td>
+                            <td class="text-end pe-3">
+                                <a class="btn btn-sm btn-outline-primary me-1"
+                                   href="@v.PdfUrl" target="_blank" rel="noopener">PDF</a>
+                                @if (v.XsdUrl == "—")
+                                {
+                                    <span class="btn btn-sm btn-outline-secondary text-nowrap">XSD: —</span>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm btn-outline-success"
+                                       href="@v.XsdUrl" target="_blank" rel="noopener">XSD</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-4" role="note">
+        <strong>Требования к файлу (раздел 4 ТТ):</strong> XML, соответствие
+        <code>Main.xsd</code>, кодировка UTF-8, лимит 5 Мбайт (2,5 Мбайт в архиве)
+        для событий 2.13.12.13.5, 3.1.1, 4.1.1. Необязательные показатели, не заполняемые,
+        допускается передавать значением «-».
+    </div>
+</div>

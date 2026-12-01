@@ -1,0 +1,83 @@
+@using CbrCreditHistoryApp.Models
+
+@if (Node is not null)
+{
+    <div class="xsd-node">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            @if (Node.Children.Count > 0)
+            {
+                <button type="button"
+                        class="btn btn-sm p-0 border-0 xsd-toggle"
+                        @onclick="() => Expanded = !Expanded"
+                        aria-label="Развернуть / свернуть">
+                    @(Expanded ? "▾" : "▸")
+                </button>
+            }
+            else
+            {
+                <span class="xsd-toggle-space"></span>
+            }
+
+            <span class="badge @(KindClass(Node.Kind))">@Node.Kind</span>
+            <strong class="xsd-name">@Node.Name</strong>
+
+            @if (Node.Base is not null)
+            {
+                <span class="text-secondary small" title="Базовый тип">→ @Node.Base</span>
+            }
+            @if (Node.MinOccurs is not null)
+            {
+                <small class="text-secondary">min=@Node.MinOccurs</small>
+            }
+            @if (Node.MaxOccurs is not null)
+            {
+                <small class="text-secondary">max=@Node.MaxOccurs</small>
+            }
+
+            @if (Node.Children.Count > 0)
+            {
+                <small class="text-secondary">(@Node.Children.Count)</small>
+            }
+            @if (Node.Annotation is not null)
+            {
+                <span class="xsd-annot" title="@Node.Annotation">@Truncate(Node.Annotation)</span>
+            }
+        </div>
+
+        @if (Expanded && Node.Children.Count > 0)
+        {
+            <div class="xsd-children">
+                @foreach (var child in Node.Children)
+                {
+                    <XsdTree Node="child" Deep="Deep" />
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public XsdNode? Node { get; set; }
+    /// <summary>Раскрыт изначально (для кнопок «Развернуть всё / Свернуть всё» на странице).</summary>
+    [Parameter] public bool Deep { get; set; }
+
+    private bool Expanded { get; set; }
+
+    protected override void OnInitialized() => Expanded = Deep;
+
+    /// <summary>Реагируем на «Развернуть всё / Свернуть всё» (смена Deep от страницы).</summary>
+    protected override void OnParametersSet() => Expanded = Deep;
+
+    private static string KindClass(string kind) => kind switch
+    {
+        "schema" => "text-bg-dark",
+        "complexType" => "text-bg-primary",
+        "simpleType" => "text-bg-info",
+        "element" => "text-bg-secondary",
+        "attribute" => "text-bg-warning",
+        "enum" => "text-bg-success",
+        _ => "text-bg-light text-dark"
+    };
+
+    private static string Truncate(string s) => s.Length <= 110 ? s : s[..107] + "…";
+}

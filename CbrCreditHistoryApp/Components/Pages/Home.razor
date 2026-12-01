@@ -1,0 +1,63 @@
+﻿@page "/"
+
+<PageTitle>Главная — Каталог документации ЦБ по кредитной истории</PageTitle>
+
+<div class="p-4">
+    <h1 class="display-6 fw-bold mb-3">Кредитная история РФ: документация и XML-формат</h1>
+    <p class="lead text-secondary">
+        Официальный каталог ЦБ по формированию кредитной истории: Положение 758-П,
+        Указание 7186-У, Указание 5791-У и Технические требования (ТТ) с XSD-схемами.
+    </p>
+
+    <div class="row g-4 mt-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title mb-3">Цепочка документов</h2>
+                    <ol class="mb-3">
+                        <li><strong>218-ФЗ</strong> «О кредитных историях» — базовый закон;</li>
+                        <li><strong>758-П</strong> «О порядке формирования кредитной истории» —
+                            что формировать (показатели, события, блоки);</li>
+                        <li><strong>5791-У</strong> «О требованиях к составу и формату запроса
+                            о предоставлении кредитного отчёта» — запрос в БКИ должен быть файлом
+                            <strong>XML</strong> (п. 2);</li>
+                        <li><strong>7186-У</strong> (29.09.2025) — изменения 758-П и 5791-У;</li>
+                        <li><strong>ТТ 5.1</strong> (с 01.07.2026) — как формовать XML:
+                            структура <code>&lt;Document&gt;</code>, блоки, события + архив <strong>XSD</strong>.</li>
+                    </ol>
+                    <p class="mb-0">
+                        XML-формат <em>не описан</em> в 758-П/7186-У — акты только ссылаются
+                        (п. 1.6 раздела 1 приложения 3; раздел 6 приложения 3). Полное описание — в ТТ.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title mb-3">Быстрый переход</h2>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex align-items-center gap-2">
+                            <span class="badge text-bg-primary">ТТ</span>
+                            <NavLink class="stretched-link text-decoration-none" href="versions">Версии ТТ</NavLink>
+                        </li>
+                        <li class="list-group-item d-flex align-items-center gap-2">
+                            <span class="badge text-bg-success">XML</span>
+                            <NavLink class="stretched-link text-decoration-none" href="schemes">XSD-схемы 5.1</NavLink>
+                        </li>
+                        <li class="list-group-item d-flex align-items-center gap-2">
+                            <span class="badge text-bg-secondary">ФЗ/П/У</span>
+                            <NavLink class="stretched-link text-decoration-none" href="acts">Нормативные акты</NavLink>
+                        </li>
+                    </ul>
+                    <hr />
+                    <a class="btn btn-outline-primary w-100"
+                       href="https://www.cbr.ru/ckki/poryadok-formirovaniya-kreditnoy-istorii/"
+                       target="_blank" rel="noopener">
+                        Открыть официальный каталог ЦБ ↗
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
