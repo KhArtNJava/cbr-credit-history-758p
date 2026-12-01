@@ -2,14 +2,10 @@
 **/bin/
 **/obj/
 
-# User data (credit applications)
-CbrCreditHistoryApp/data/
-
 # Editor / OS
 .vs/
 .vscode/
 .idea/
 .DS_Store
 
-# Local work notes
-.work/
+

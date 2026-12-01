@@ -1,0 +1,45 @@
+# Прогресс — выгрузка обращений в XML по XSD ТТ 5.1
+
+## Статус: ✅ Готово (сборка чистая, приложение работает, XML валиден)
+
+### Что сделано
+1. **Модель и формы** — `Models/CreditApplication.cs` (CreditApplication + PersonData + OrgData + Guarantor),
+   Razor-страницы Applications/ApplicationNew/ApplicationDetails переписаны под поля ТТ 5.1,
+   справочники кодов — `Services/References.cs`, УИД по алгоритму ЦБ — `Services/UidGenerator.cs`.
+2. **Хранилище** — `Services/ApplicationStore.cs`: CRUD, миграция старой схемы (детект по ключу "BankName",
+   маппинг Тимер Банк/Иванов + поручитель — запись `ab6f3145-37cc-4da4-b322-a78ed1d1a30e` сохранена).
+3. **Экспортер** — `Services/ApplicationsXmlExporter.cs`: 1 обращение = 1 XML, корень `Document` (schemaVersion="5.1"),
+   Source (блок 46) → Data → Subject_FL/UL (Title + Events → FL_Event_1_1 → FL_55_Application, operationCode="A").
+   Общий УИД у всех субъектов, роль: 1=заявитель, 2=поручитель.
+4. **Валидатор** — `Services/XsdValidator.cs`: `XmlReaderSettings{ ValidationType=Schema, Schemas=XmlSchemaSet }`
+   + `ValidationEventHandler`. **Критично (.NET 10): `XmlSchemaSet.Add` НЕ подтягивает `xs:include` автоматически**
+   (проверено тестами в /tmp/opencode/xmlsev) — в набор добавляются ВСЕ `*.xsd` каталога `tt_5_1/`
+   (Main, BKIApiCommonTypes, ReferencesTypes, Blocks, Events, BlocksCur, Notification*).
+   Дубликатов типов между файлами нет (проверено). `MaxCharactersFromEntities=0` не ломает `&amp;` (проверено).
+5. **Эндпоинт** — `GET /api/applications/{id:guid}/xml`: 404 если нет, 422+ошибки XSD при невалидном,
+   200 `application/xml` + `Content-Disposition: attachment; filename=APP-*.xml`.
+
+### Найденные и исправленные ошибки
+- `XsdValidator`: .NET 10 API — `XmlReaderSettings.ValidationType/ValidationFlags/Schemas/ValidationEventHandler`,
+  `e.Exception.LineNumber`, `MaxCharactersFromEntities` (старые `reader.Validating/ValidationType/Line/MaxCharactersInEntities` удалены).
+- `ApplicationsXmlExporter(94)`: лишняя обёртка `<Title><Title>` (BuildSubject оборачивал результат BuildTitleFl,
+  который сам создаёт Title) → убрана.
+- `CreditApplication.cs`: добавлено `PersonData.PrevDocIssuer` (есть в XSD FL_5_PrevDoc).
+- `ApplicationStore.cs`: CS0136 (конфликт `var g` в MigrateLegacy) → `gEl`; CS1106 (extension-метод в static-классе `LegacyJson`).
+
+### Проверено
+- Сборка: 0 ошибок, 0 warnings.
+- `GET /api/applications/ab6f3145-37cc-4da4-b322-a78ed1d1a30e/xml` → **HTTP 200**, XML валиден по XSD (0 ошибок).
+- 404 для несуществующего ID работает. Главная страница открывается.
+- Приложение: http://localhost:5072 (pid см. `ss -tlnp | grep 5072`), лог `/tmp/opencode/blazor_app.log`.
+
+### Тестовые площадки (вне репо)
+- `/tmp/opencode/xmlsev/` — пробы .NET 10 XML API (reflection, валидация, MaxCharactersFromEntities).
+- `/tmp/opencode/xmlexp/` — консолька: генерация XML через экспортер + валидация (XsdCatalogService, XsdValidator).
+- `/tmp/opencode/uid_c/` — референс алгоритма УИД ЦБ.
+
+### НЕЗАКОММИЧЕНО (коммитить/пушить ТОЛЬКО по просьбе)
+Изменены: Applications.razor, ApplicationNew.razor, ApplicationDetails.razor, CreditApplication.cs, Program.cs,
+ApplicationStore.cs, XsdCatalogService.cs.
+Новые: ApplicationsXmlExporter.cs, References.cs, UidGenerator.cs, XsdValidator.cs (+ .work/).
+HEAD: `3e198b2` (main, запушен).
