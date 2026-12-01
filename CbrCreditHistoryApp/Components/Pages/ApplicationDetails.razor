@@ -1,0 +1,169 @@
+@page "/applications/{Id:guid}"
+@using CbrCreditHistoryApp.Models
+@using CbrCreditHistoryApp.Services
+@inject ApplicationStore Store
+@inject NavigationManager Nav
+
+<PageTitle>Обращение — Каталог документации ЦБ</PageTitle>
+
+<div class="p-4">
+    @if (App is null)
+    {
+        <div class="alert alert-warning">
+            Обращение не найдено. <a class="ms-1" href="applications">← К списку</a>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+            <div>
+                <h1 class="h3 mb-1">Обращение от @App.Date.ToString("dd.MM.yyyy")</h1>
+                <p class="text-secondary mb-0">
+                    @App.Amount.ToString("#,0.00", Ru) @App.Currency · @App.BankName · @App.ProductType
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-secondary" href="applications">← К списку</a>
+                <button class="btn btn-sm @(ConfirmDelete ? "btn-danger" : "btn-outline-danger")"
+                        @onclick="Delete">
+                    @(ConfirmDelete ? "Подтвердить удаление?" : "Удалить")
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header d-flex align-items-center gap-2">
+                        <span class="badge @(KindClass(App.Applicant.Kind))">@(App.Applicant.KindLabel)</span>
+                        <h2 class="h5 mb-0">Заявитель</h2>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-5 text-secondary">@(App.Applicant.Kind == SubjectKind.FL ? "ФИО" : "Наименование")</dt>
+                            <dd class="col-sm-7">@App.Applicant.Name</dd>
+                            <dt class="col-sm-5 text-secondary">ИНН</dt>
+                            <dd class="col-sm-7">@App.Applicant.Inn</dd>
+                            @if (App.Applicant.Kind == SubjectKind.UL)
+                            {
+                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Kpp))
+                                {
+                                    <dt class="col-sm-5 text-secondary">КПП</dt>
+                                    <dd class="col-sm-7">@App.Applicant.Kpp</dd>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Ogrn))
+                                {
+                                    <dt class="col-sm-5 text-secondary">ОГРН</dt>
+                                    <dd class="col-sm-7">@App.Applicant.Ogrn</dd>
+                                }
+                            }
+                            else
+                            {
+                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Dob))
+                                {
+                                    <dt class="col-sm-5 text-secondary">Дата рождения</dt>
+                                    <dd class="col-sm-7">@App.Applicant.Dob</dd>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Passport))
+                                {
+                                    <dt class="col-sm-5 text-secondary">Паспорт</dt>
+                                    <dd class="col-sm-7">@App.Applicant.Passport</dd>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(App.Applicant.PassportIssuer))
+                                {
+                                    <dt class="col-sm-5 text-secondary">Кем выдан</dt>
+                                    <dd class="col-sm-7">@App.Applicant.PassportIssuer</dd>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(App.Applicant.PassportDate))
+                                {
+                                    <dt class="col-sm-5 text-secondary">Дата выдачи</dt>
+                                    <dd class="col-sm-7">@App.Applicant.PassportDate</dd>
+                                }
+                            }
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Поручители (@App.Guarantors.Count)</h2>
+                    </div>
+                    <div class="card-body">
+                        @if (App.Guarantors.Count == 0)
+                        {
+                            <p class="text-secondary mb-0">Поручители не указаны — обращение от одного лица.</p>
+                        }
+                        else
+                        {
+                            @for (var i = 0; i < App.Guarantors.Count; i++)
+                            {
+                                var g = App.Guarantors[i];
+                                <div class="border rounded p-3 @(i < App.Guarantors.Count - 1 ? "mb-3" : "")">
+                                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                                        <strong>Поручитель @(i + 1)</strong>
+                                        <span class="badge @(KindClass(g.Info.Kind))">@(g.Info.KindLabel)</span>
+                                        <span>@g.Info.Name</span>
+                                        @if (!string.IsNullOrWhiteSpace(g.Scope))
+                                        {
+                                            <span class="badge text-bg-light border">@g.Scope</span>
+                                        }
+                                    </div>
+                                    <div class="small text-secondary">
+                                        ИНН @g.Info.Inn
+                                        @if (g.Info.Kind == SubjectKind.UL)
+                                        {
+                                            @if (!string.IsNullOrWhiteSpace(g.Info.Kpp)) { <text> · КПП @g.Info.Kpp</text> }
+                                            @if (!string.IsNullOrWhiteSpace(g.Info.Ogrn)) { <text> · ОГРН @g.Info.Ogrn</text> }
+                                        }
+                                        else
+                                        {
+                                            @if (!string.IsNullOrWhiteSpace(g.Info.Dob)) { <text> · род. @g.Info.Dob</text> }
+                                            @if (!string.IsNullOrWhiteSpace(g.Info.Passport)) { <text> · паспорт @g.Info.Passport</text> }
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <p class="small text-secondary mb-0">
+                    Создано: @App.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                    @if (App.ModifiedAt is not null) { <text> · изменено: @App.ModifiedAt.Value.ToString("dd.MM.yyyy HH:mm")</text> }
+                    <span class="ms-2">Соответствие XML: событие обращения (FL_Event/UL_Event) + сведения о поручителе — см. схемы
+                    <a href="schemes">XSD-5.1</a>.</span>
+                </p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+
+    [Parameter] public Guid Id { get; set; }
+
+    private CreditApplication? App { get; set; }
+
+    protected override void OnInitialized() => App = Store.GetById(Id);
+
+    private bool ConfirmDelete { get; set; }
+
+    private static string KindClass(SubjectKind k) => k == SubjectKind.FL ? "text-bg-primary" : "text-bg-success";
+
+    private void Delete()
+    {
+        if (App is null) return;
+        if (!ConfirmDelete)
+        {
+            ConfirmDelete = true;
+            return;
+        }
+        Store.Delete(Id);
+        Nav.NavigateTo("applications");
+    }
+}

@@ -1,0 +1,90 @@
+@page "/applications"
+@using CbrCreditHistoryApp.Models
+@using CbrCreditHistoryApp.Services
+@inject ApplicationStore Store
+
+<PageTitle>Обращения — Каталог документации ЦБ</PageTitle>
+
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Обращения за кредитом</h1>
+            <p class="text-secondary mb-0">Заявки ФЛ и ЮЛ, включая обращения с поручителями</p>
+        </div>
+        <a class="btn btn-primary" href="applications/new">+ Новое обращение</a>
+    </div>
+
+    @if (List.Count == 0)
+    {
+        <div class="alert alert-light border">
+            Пока нет ни одного обращения.
+            <a class="ms-1" href="applications/new">Завести первое →</a>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Дата</th>
+                            <th>Заявитель</th>
+                            <th>Банк</th>
+                            <th>Продукт</th>
+                            <th class="text-end">Сумма</th>
+                            <th>Поручители</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in List)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@a.Date.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    <span class="badge @(KindClass(a.Applicant.Kind))">@(a.Applicant.KindLabel)</span>
+                                    <span class="ms-1">@a.Applicant.Name</span>
+                                    @if (!string.IsNullOrWhiteSpace(a.Applicant.Inn))
+                                    {
+                                        <small class="text-secondary d-block">ИНН @a.Applicant.Inn</small>
+                                    }
+                                </td>
+                                <td>@a.BankName</td>
+                                <td>@a.ProductType</td>
+                                <td class="text-end text-nowrap">@a.Amount.ToString("#,0.00", Ru) @a.Currency</td>
+                                <td>
+                                    @if (a.Guarantors.Count == 0)
+                                    {
+                                        <span class="text-secondary small">—</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-light border">@a.Guarantors.Count</span>
+                                        @foreach (var g in a.Guarantors)
+                                        {
+                                            <span class="badge ms-1 @(KindClass(g.Info.Kind))" title="@(g.Info.Name)">@(g.Info.KindLabel)</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary" href="applications/@a.Id">Открыть</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+
+    private IReadOnlyList<CreditApplication> List { get; set; } = [];
+
+    protected override void OnInitialized() => List = Store.GetList();
+
+    private static string KindClass(SubjectKind k) => k == SubjectKind.FL ? "text-bg-primary" : "text-bg-success";
+}

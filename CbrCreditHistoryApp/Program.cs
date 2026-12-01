@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddSingleton<XsdCatalogService>();
+builder.Services.AddSingleton<ApplicationStore>();
 
 var app = builder.Build();
 

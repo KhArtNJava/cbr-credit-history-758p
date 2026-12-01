@@ -1,0 +1,324 @@
+@page "/applications/new"
+@using CbrCreditHistoryApp.Models
+@using CbrCreditHistoryApp.Services
+@inject ApplicationStore Store
+@inject NavigationManager Nav
+
+<PageTitle>Новое обращение — Каталог документации ЦБ</PageTitle>
+
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Новое обращение</h1>
+            <p class="text-secondary mb-0">Заявитель — ФЛ или ЮЛ; к обращению можно добавить поручителей (каждый — ФЛ или ЮЛ)</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="applications">← К списку</a>
+    </div>
+
+    @if (Success is not null)
+    {
+        <div class="alert alert-success d-flex justify-content-between align-items-center">
+            <span>Обращение сохранено.</span>
+            <a class="btn btn-sm btn-success ms-3" href="applications/@Success">Открыть</a>
+        </div>
+    }
+
+    <EditForm Model="App" OnValidSubmit="OnValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-danger" />
+
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger">@Error</div>
+        }
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 card-title mb-3">Параметры обращения</h2>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label class="form-label">Дата обращения</label>
+                                <InputDate class="form-control" @bind-Value="App.Date" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Валюта</label>
+                                <InputSelect class="form-select" @bind-Value="App.Currency">
+                                    <option value="RUB">RUB — рубль</option>
+                                    <option value="USD">USD — доллар</option>
+                                    <option value="EUR">EUR — евро</option>
+                                    <option value="BYN">BYN — рубль РБ</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Банк / кредитор</label>
+                                <InputText class="form-control" @bind-Value="App.BankName" placeholder="Например, ПАО «Банк»" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Продукт / цель</label>
+                                <InputText class="form-control" @bind-Value="App.ProductType"
+                                           placeholder="Ипотечный кредит, потребительский, бизнес-кредит, кредитная карта…" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Сумма заявки</label>
+                                <InputNumber class="form-control" @bind-Value="App.Amount" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 card-title mb-3">Заявитель</h2>
+                        <div class="btn-group-role mb-3" role="group" aria-label="Вид заявителя">
+                            <input type="radio" class="btn-check" id="app-fl"
+                                   checked="@(App.Applicant.Kind == SubjectKind.FL)"
+                                   @onchange="() => SetApplicantKind(SubjectKind.FL)" />
+                            <label class="btn btn-outline-primary" for="app-fl">ФЛ (физическое лицо)</label>
+                            <input type="radio" class="btn-check" id="app-ul"
+                                   checked="@(App.Applicant.Kind == SubjectKind.UL)"
+                                   @onchange="() => SetApplicantKind(SubjectKind.UL)" />
+                            <label class="btn btn-outline-primary" for="app-ul">ЮЛ (юридическое лицо)</label>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">
+                                    @(App.Applicant.Kind == SubjectKind.FL ? "ФИО" : "Наименование организации")
+                                </label>
+                                <InputText class="form-control" @bind-Value="App.Applicant.Name"
+                                           placeholder="Иванов Иван Иванович / ООО «Ромашка»" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">ИНН</label>
+                                <InputText class="form-control" @bind-Value="App.Applicant.Inn"
+                                           placeholder="@(App.Applicant.Kind == SubjectKind.FL ? "10 цифр" : "12 цифр")" />
+                            </div>
+
+                            @if (App.Applicant.Kind == SubjectKind.UL)
+                            {
+                                <div class="col-6">
+                                    <label class="form-label">КПП</label>
+                                    <InputText class="form-control" @bind-Value="App.Applicant.Kpp" placeholder="9 цифр" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">ОГРН</label>
+                                    <InputText class="form-control" @bind-Value="App.Applicant.Ogrn" placeholder="13 цифр" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="col-6">
+                                    <label class="form-label">Дата рождения</label>
+                                    <InputText class="form-control" @bind-Value="App.Applicant.Dob" placeholder="dd.MM.yyyy" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Паспорт (серия, номер)</label>
+                                    <InputText class="form-control" @bind-Value="App.Applicant.Passport" placeholder="45 10 123456" />
+                                </div>
+                                <div class="col-8">
+                                    <label class="form-label">Кем выдан</label>
+                                    <InputText class="form-control" @bind-Value="App.Applicant.PassportIssuer" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Дата выдачи</label>
+                                    <InputText class="form-control" @bind-Value="App.Applicant.PassportDate" placeholder="dd.MM.yyyy" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <h2 class="h5 mb-0">Поручители <span class="text-secondary small">(необязательно, ФЛ или ЮЛ)</span></h2>
+                        <button type="button" class="btn btn-sm btn-outline-success" @onclick="AddGuarantor">+ Добавить поручителя</button>
+                    </div>
+                    <div class="card-body">
+                        @if (App.Guarantors.Count == 0)
+                        {
+                            <p class="text-secondary mb-0">
+                                Поручителей нет. Если по обращению есть поручители — добавьте их:
+                                каждый поручитель может быть как ФЛ, так и ЮЛ.
+                            </p>
+                        }
+                        else
+                        {
+                            @for (var i = 0; i < App.Guarantors.Count; i++)
+                            {
+                                var g = App.Guarantors[i];
+                                var invalid = BadGuarantors.Contains(g.Id);
+                                <div class="border rounded p-3 mb-3 @(invalid ? "border-danger" : "")">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <strong class="me-2">Поручитель @(i + 1)</strong>
+                                        <div class="btn-group btn-group-sm" role="group" aria-label="Вид поручителя @(i + 1)">
+                                            <input type="radio" class="btn-check" id="g-k-ind-@g.Id"
+                                                   checked="@(g.Info.Kind == SubjectKind.FL)"
+                                                   @onchange="() => g.Info.Kind = SubjectKind.FL" />
+                                            <label class="btn btn-outline-secondary" for="g-k-ind-@g.Id">ФЛ</label>
+                                            <input type="radio" class="btn-check" id="g-k-ul-@g.Id"
+                                                   checked="@(g.Info.Kind == SubjectKind.UL)"
+                                                   @onchange="() => g.Info.Kind = SubjectKind.UL" />
+                                            <label class="btn btn-outline-secondary" for="g-k-ul-@g.Id">ЮЛ</label>
+                                        </div>
+                                        <span class="ms-auto">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    @onclick="() => RemoveGuarantor(g.Id)"
+                                                    aria-label="Удалить поручителя">Удалить</button>
+                                        </span>
+                                    </div>
+
+                                    <div class="row g-3 mt-2">
+                                        <div class="col-6 col-lg-4">
+                                            <label class="form-label">
+                                                @(g.Info.Kind == SubjectKind.FL ? "ФИО" : "Наименование")
+                                            </label>
+                                            <input class="form-control"
+                                                   value="@(g.Info.Name)"
+                                                   @onchange="e => g.Info.Name = e.Value?.ToString() ?? string.Empty"
+                                                   placeholder="@(g.Info.Kind == SubjectKind.FL ? "Петров Пётр Петрович" : "ООО «Стройка»")" />
+                                        </div>
+                                        <div class="col-6 col-lg-2">
+                                            <label class="form-label">ИНН</label>
+                                            <input class="form-control"
+                                                   value="@(g.Info.Inn)"
+                                                   @onchange="e => g.Info.Inn = e.Value?.ToString() ?? string.Empty"
+                                                   placeholder="@(g.Info.Kind == SubjectKind.FL ? "10 цифр" : "12 цифр")" />
+                                        </div>
+
+                                        @if (g.Info.Kind == SubjectKind.UL)
+                                        {
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">КПП</label>
+                                                <input class="form-control" value="@(g.Info.Kpp)"
+                                                       @onchange="e => g.Info.Kpp = e.Value?.ToString()"
+                                                       placeholder="9 цифр" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">ОГРН</label>
+                                                <input class="form-control" value="@(g.Info.Ogrn)"
+                                                       @onchange="e => g.Info.Ogrn = e.Value?.ToString()"
+                                                       placeholder="13 цифр" />
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">Дата рождения</label>
+                                                <input class="form-control" value="@(g.Info.Dob)"
+                                                       @onchange="e => g.Info.Dob = e.Value?.ToString()"
+                                                       placeholder="dd.MM.yyyy" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">Паспорт</label>
+                                                <input class="form-control" value="@(g.Info.Passport)"
+                                                       @onchange="e => g.Info.Passport = e.Value?.ToString()"
+                                                       placeholder="серия, номер" />
+                                            </div>
+                                        }
+                                        <div class="col-12 @(g.Info.Kind == SubjectKind.UL ? "col-lg-6" : "col-lg-3")">
+                                            <label class="form-label">Поручительство</label>
+                                            <input class="form-control" value="@(g.Scope)"
+                                                   @onchange="e => g.Scope = e.Value?.ToString()"
+                                                   placeholder="солидарное / субсидиарное / доля…" />
+                                        </div>
+                                    </div>
+                                    @if (invalid)
+                                    {
+                                        <div class="text-danger small mt-2">Укажите наименование и ИНН поручителя.</div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Сохранить обращение</button>
+            <a class="btn btn-outline-secondary" href="applications">Отмена</a>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private CreditApplication App { get; set; } = new();
+    private string? Error { get; set; }
+    private Guid? Success { get; set; }
+    private HashSet<Guid> BadGuarantors { get; set; } = [];
+
+    private void SetApplicantKind(SubjectKind kind)
+    {
+        App.Applicant.Kind = kind;
+        // Сбрасываем поля, не относящиеся к выбранному виду
+        if (kind == SubjectKind.UL)
+        {
+            App.Applicant.Dob = null;
+            App.Applicant.Passport = null;
+            App.Applicant.PassportIssuer = null;
+            App.Applicant.PassportDate = null;
+        }
+        else
+        {
+            App.Applicant.Kpp = null;
+            App.Applicant.Ogrn = null;
+        }
+    }
+
+    private void AddGuarantor() => App.Guarantors.Add(new Guarantor());
+
+    private void RemoveGuarantor(Guid id)
+    {
+        App.Guarantors.RemoveAll(g => g.Id == id);
+        BadGuarantors.Remove(id);
+    }
+
+    private void OnValidSubmit()
+    {
+        Error = null;
+        BadGuarantors = [];
+
+        foreach (var g in App.Guarantors)
+        {
+            if (string.IsNullOrWhiteSpace(g.Info.Name) || string.IsNullOrWhiteSpace(g.Info.Inn))
+            {
+                BadGuarantors.Add(g.Id);
+            }
+        }
+        if (BadGuarantors.Count > 0)
+        {
+            Error = "У каждого поручителя должны быть заполнены наименование (ФИО) и ИНН.";
+            return;
+        }
+
+        // Чистим поля, не относящиеся к виду, у заявителя и поручителей
+        CleanKind(App.Applicant);
+        foreach (var g in App.Guarantors) CleanKind(g.Info);
+
+        var saved = Store.Save(App);
+        Success = saved.Id;
+        Nav.NavigateTo($"applications/{saved.Id}");
+    }
+
+    private static void CleanKind(SubjectInfo s)
+    {
+        if (s.Kind == SubjectKind.UL)
+        {
+            s.Dob = null;
+            s.Passport = null;
+            s.PassportIssuer = null;
+            s.PassportDate = null;
+        }
+        else
+        {
+            s.Kpp = null;
+            s.Ogrn = null;
+        }
+    }
+}

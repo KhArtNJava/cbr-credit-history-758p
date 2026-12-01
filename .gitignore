@@ -2,6 +2,9 @@
 **/bin/
 **/obj/
 
+# User data (credit applications)
+CbrCreditHistoryApp/data/
+
 # Editor / OS
 .vs/
 .vscode/
