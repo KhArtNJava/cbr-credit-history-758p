@@ -10,3 +10,6 @@ CbrCreditHistoryApp/data/
 .vscode/
 .idea/
 .DS_Store
+
+# Local work notes
+.work/

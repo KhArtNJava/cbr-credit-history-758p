@@ -1,4 +1,5 @@
 @page "/applications/new"
+@using System.Globalization
 @using CbrCreditHistoryApp.Models
 @using CbrCreditHistoryApp.Services
 @inject ApplicationStore Store
@@ -10,7 +11,10 @@
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
         <div>
             <h1 class="h3 mb-1">Новое обращение</h1>
-            <p class="text-secondary mb-0">Заявитель — ФЛ или ЮЛ; к обращению можно добавить поручителей (каждый — ФЛ или ЮЛ)</p>
+            <p class="text-secondary mb-0">
+                Данные по схеме ТТ 5.1: источник (блок 46), обращение (блок 55/45, событие 1.1),
+                заявитель (ФЛ или ЮЛ) и поручители — в одном документе <code>Document</code>
+            </p>
         </div>
         <a class="btn btn-outline-secondary" href="applications">← К списку</a>
     </div>
@@ -33,110 +37,306 @@
         }
 
         <div class="row g-4">
+            <!-- ================= Источник (блок 46) ================= -->
             <div class="col-lg-5">
                 <div class="card shadow-sm h-100">
                     <div class="card-body">
-                        <h2 class="h5 card-title mb-3">Параметры обращения</h2>
+                        <h2 class="h5 card-title mb-3">Источник (банк/кредитор) <span class="text-secondary small">— блок 46</span></h2>
                         <div class="row g-3">
                             <div class="col-6">
-                                <label class="form-label">Дата обращения</label>
-                                <InputDate class="form-control" @bind-Value="App.Date" />
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label">Валюта</label>
-                                <InputSelect class="form-select" @bind-Value="App.Currency">
-                                    <option value="RUB">RUB — рубль</option>
-                                    <option value="USD">USD — доллар</option>
-                                    <option value="EUR">EUR — евро</option>
-                                    <option value="BYN">BYN — рубль РБ</option>
+                                <label class="form-label">Код источника</label>
+                                <InputSelect class="form-select" @bind-Value="App.SourceCode">
+                                    @foreach (var s in References.SourceTypes)
+                                    {
+                                        <option value="@s.Code">@s</option>
+                                    }
                                 </InputSelect>
                             </div>
-                            <div class="col-12">
-                                <label class="form-label">Банк / кредитор</label>
-                                <InputText class="form-control" @bind-Value="App.BankName" placeholder="Например, ПАО «Банк»" />
+                            <div class="col-6 d-flex align-items-end pb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="src-reg"
+                                           @bind="App.SourceRegistered" />
+                                    <label class="form-check-label" for="src-reg">Зарегистрирован</label>
+                                </div>
                             </div>
                             <div class="col-12">
-                                <label class="form-label">Продукт / цель</label>
-                                <InputText class="form-control" @bind-Value="App.ProductType"
-                                           placeholder="Ипотечный кредит, потребительский, бизнес-кредит, кредитная карта…" />
+                                <label class="form-label">Полное наименование *</label>
+                                <InputText class="form-control" @bind-Value="App.SourceFullName"
+                                           placeholder="ПАО «Тимер Банк»" />
                             </div>
                             <div class="col-12">
-                                <label class="form-label">Сумма заявки</label>
-                                <InputNumber class="form-control" @bind-Value="App.Amount" />
+                                <label class="form-label">Сокращённое наименование</label>
+                                <InputText class="form-control" @bind-Value="App.SourceShortName" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Код LEI</label>
+                                <InputText class="form-control" @bind-Value="App.SourceLei" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Дата начала деятельности</label>
+                                <InputDate class="form-control" @bind-Value="App.SourceDateStart" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Рег. номер источника</label>
+                                <InputText class="form-control" @bind-Value="App.SourceRegNum" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Дата кредитной информации</label>
+                                <InputDate class="form-control" @bind-Value="App.SourceCreditInfoDate" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Код ИНН</label>
+                                <InputSelect class="form-select" @bind-Value="App.SourceTaxCode">
+                                    @foreach (var t in References.TaxpayerTypes)
+                                    {
+                                        <option value="@t.Code">@t</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">ИНН источника</label>
+                                <InputText class="form-control" @bind-Value="App.SourceTaxNum" placeholder="10 или 12 цифр" />
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
+            <!-- ================= Обращение (блок 55/45) ================= -->
             <div class="col-lg-7">
                 <div class="card shadow-sm h-100">
                     <div class="card-body">
-                        <h2 class="h5 card-title mb-3">Заявитель</h2>
-                        <div class="btn-group-role mb-3" role="group" aria-label="Вид заявителя">
-                            <input type="radio" class="btn-check" id="app-fl"
-                                   checked="@(App.Applicant.Kind == SubjectKind.FL)"
-                                   @onchange="() => SetApplicantKind(SubjectKind.FL)" />
-                            <label class="btn btn-outline-primary" for="app-fl">ФЛ (физическое лицо)</label>
-                            <input type="radio" class="btn-check" id="app-ul"
-                                   checked="@(App.Applicant.Kind == SubjectKind.UL)"
-                                   @onchange="() => SetApplicantKind(SubjectKind.UL)" />
-                            <label class="btn btn-outline-primary" for="app-ul">ЮЛ (юридическое лицо)</label>
-                        </div>
-
+                        <h2 class="h5 card-title mb-3">Параметры обращения <span class="text-secondary small">— блок 55/45, событие 1.1</span></h2>
                         <div class="row g-3">
-                            <div class="col-12">
-                                <label class="form-label">
-                                    @(App.Applicant.Kind == SubjectKind.FL ? "ФИО" : "Наименование организации")
-                                </label>
-                                <InputText class="form-control" @bind-Value="App.Applicant.Name"
-                                           placeholder="Иванов Иван Иванович / ООО «Ромашка»" />
+                            <div class="col-6">
+                                <label class="form-label">Дата обращения *</label>
+                                <InputDate class="form-control" @bind-Value="App.ApplicationDate" />
                             </div>
                             <div class="col-6">
-                                <label class="form-label">ИНН</label>
-                                <InputText class="form-control" @bind-Value="App.Applicant.Inn"
-                                           placeholder="@(App.Applicant.Kind == SubjectKind.FL ? "10 цифр" : "12 цифр")" />
+                                <label class="form-label">Способ подачи</label>
+                                <InputSelect class="form-select" @bind-Value="App.WayCode">
+                                    <option value="-">— не указано</option>
+                                    @foreach (var w in References.AppealWays)
+                                    {
+                                        <option value="@w.Code">@w</option>
+                                    }
+                                </InputSelect>
                             </div>
-
-                            @if (App.Applicant.Kind == SubjectKind.UL)
-                            {
-                                <div class="col-6">
-                                    <label class="form-label">КПП</label>
-                                    <InputText class="form-control" @bind-Value="App.Applicant.Kpp" placeholder="9 цифр" />
+                            <div class="col-12">
+                                <label class="form-label">Цель обращения (product)</label>
+                                <InputSelect class="form-select" @bind-Value="PurposeCode">
+                                    <option value="19">19 — Цель не определена</option>
+                                    @foreach (var g in References.LoanGoals.Where(g => g.Code != "19"))
+                                    {
+                                        <option value="@g.Code">@g</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Стадия рассмотрения</label>
+                                <InputSelect class="form-select" @bind-Value="App.StageCode">
+                                    @foreach (var s in References.AppealReviewStages)
+                                    {
+                                        <option value="@s.Code">@s</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Дата перехода в стадию *</label>
+                                <InputDate class="form-control" @bind-Value="App.StageDate" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Вид обращения (applicationCode)</label>
+                                <InputSelect class="form-select" @bind-Value="App.ApplicationCode">
+                                    <option value="-">— не указано</option>
+                                    @foreach (var c in References.AppealTypes)
+                                    {
+                                        <option value="@c.Code">@c</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Номер обращения</label>
+                                <InputText class="form-control" @bind-Value="App.ApplicationNum" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Сумма заявки</label>
+                                <InputNumber class="form-control" @bind-Value="AppSum" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Валюта заявки</label>
+                                <InputSelect class="form-select" @bind-Value="AppCurrency">
+                                    @foreach (var c in References.Currencies)
+                                    {
+                                        <option value="@c.Code">@c</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Сумма одобренного займа</label>
+                                <InputNumber class="form-control" @bind-Value="LoanSum" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Валюта займа</label>
+                                <InputSelect class="form-select" @bind-Value="LoanCurrency">
+                                    @foreach (var c in References.Currencies)
+                                    {
+                                        <option value="@c.Code">@c</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Дата окончания рассмотрения</label>
+                                <InputDate class="form-control" @bind-Value="App.ApprovalEndDate" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Дата окончания стадии</label>
+                                <InputDate class="form-control" @bind-Value="App.StageEndDate" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="platform" @bind="App.PlatformExist" />
+                                    <label class="form-check-label" for="platform">
+                                        Обращение подано с использованием финансовой платформы (platformExist)
+                                    </label>
                                 </div>
-                                <div class="col-6">
-                                    <label class="form-label">ОГРН</label>
-                                    <InputText class="form-control" @bind-Value="App.Applicant.Ogrn" placeholder="13 цифр" />
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="col-6">
-                                    <label class="form-label">Дата рождения</label>
-                                    <InputText class="form-control" @bind-Value="App.Applicant.Dob" placeholder="dd.MM.yyyy" />
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label">Паспорт (серия, номер)</label>
-                                    <InputText class="form-control" @bind-Value="App.Applicant.Passport" placeholder="45 10 123456" />
-                                </div>
-                                <div class="col-8">
-                                    <label class="form-label">Кем выдан</label>
-                                    <InputText class="form-control" @bind-Value="App.Applicant.PassportIssuer" />
-                                </div>
-                                <div class="col-4">
-                                    <label class="form-label">Дата выдачи</label>
-                                    <InputText class="form-control" @bind-Value="App.Applicant.PassportDate" placeholder="dd.MM.yyyy" />
-                                </div>
-                            }
+                            </div>
                         </div>
+                        <p class="small text-secondary mt-2 mb-0">
+                            УИД обращения (38 символов, алгоритм ЦБ 758-П) и исходящий номер документа
+                            (regNumberDoc) присваиваются автоматически.
+                        </p>
                     </div>
                 </div>
             </div>
 
+            <!-- ================= Заявитель ================= -->
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Заявитель <span class="text-secondary small">(ФЛ или ЮЛ, титульная часть Subject_*)</span></h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="btn-group-role mb-3" role="group" aria-label="Вид заявителя">
+                            <input type="radio" class="btn-check" id="app-fl"
+                                   checked="@(App.ApplicantKind == SubjectKind.FL)"
+                                   @onchange="() => App.ApplicantKind = SubjectKind.FL" />
+                            <label class="btn btn-outline-primary" for="app-fl">ФЛ (физическое лицо)</label>
+                            <input type="radio" class="btn-check" id="app-ul"
+                                   checked="@(App.ApplicantKind == SubjectKind.UL)"
+                                   @onchange="() => App.ApplicantKind = SubjectKind.UL" />
+                            <label class="btn btn-outline-primary" for="app-ul">ЮЛ (юридическое лицо)</label>
+                        </div>
+
+                        @if (App.ApplicantKind == SubjectKind.FL)
+                        {
+                            <div class="row g-3">
+                                <div class="col-4">
+                                    <label class="form-label">Фамилия *</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.LastName" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Имя *</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.FirstName" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Отчество</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.MiddleName" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Дата рождения</label>
+                                    <InputDate class="form-control" @bind-Value="App.ApplicantFl.BirthDate" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Документ</label>
+                                    <InputSelect class="form-select" @bind-Value="App.ApplicantFl.DocCode">
+                                        @foreach (var d in References.IdentifyDocs)
+                                        {
+                                            <option value="@d.Code">@d</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Серия</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.DocSeries" placeholder="4510" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Номер</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.DocNum" placeholder="123456" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Дата выдачи</label>
+                                    <InputDate class="form-control" @bind-Value="App.ApplicantFl.DocIssueDate" />
+                                </div>
+                                <div class="col-8">
+                                    <label class="form-label">Кем выдан</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.DocIssuer" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Гражданство</label>
+                                    <InputSelect class="form-select" @bind-Value="App.ApplicantFl.ForeignerCode">
+                                        @foreach (var f in References.ForeignerCodes)
+                                        {
+                                            <option value="@f.Code">@f</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">ИНН (ФЛ)</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.TaxNum" placeholder="10 цифр" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">СНИЛС</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantFl.Snils" placeholder="11 цифр" />
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label">Полное наименование *</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.FullName" placeholder="ООО «Ромашка»" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Сокращённое наименование *</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.ShortName" placeholder="ООО Ромашка" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Улица / адрес</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.Street" />
+                                </div>
+                                <div class="col-3">
+                                    <label class="form-label">Дом</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.House" />
+                                </div>
+                                <div class="col-3">
+                                    <label class="form-label">Кв.</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.Apart" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">ИНН (ЮЛ)</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.TaxNum" placeholder="12 цифр" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">ОГРН (регистрация)</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.RegNum" placeholder="13 цифр" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">E-mail</label>
+                                    <InputText class="form-control" @bind-Value="App.ApplicantUl.Email" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= Поручители ================= -->
             <div class="col-12">
                 <div class="card shadow-sm">
                     <div class="card-header d-flex align-items-center justify-content-between">
-                        <h2 class="h5 mb-0">Поручители <span class="text-secondary small">(необязательно, ФЛ или ЮЛ)</span></h2>
+                        <h2 class="h5 mb-0">Поручители <span class="text-secondary small">(необязательно; каждый — отдельный Subject, role="2")</span></h2>
                         <button type="button" class="btn btn-sm btn-outline-success" @onclick="AddGuarantor">+ Добавить поручителя</button>
                     </div>
                     <div class="card-body">
@@ -157,13 +357,13 @@
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <strong class="me-2">Поручитель @(i + 1)</strong>
                                         <div class="btn-group btn-group-sm" role="group" aria-label="Вид поручителя @(i + 1)">
-                                            <input type="radio" class="btn-check" id="g-k-ind-@g.Id"
-                                                   checked="@(g.Info.Kind == SubjectKind.FL)"
-                                                   @onchange="() => g.Info.Kind = SubjectKind.FL" />
-                                            <label class="btn btn-outline-secondary" for="g-k-ind-@g.Id">ФЛ</label>
+                                            <input type="radio" class="btn-check" id="g-k-fl-@g.Id"
+                                                   checked="@(g.Kind == SubjectKind.FL)"
+                                                   @onchange="() => g.Kind = SubjectKind.FL" />
+                                            <label class="btn btn-outline-secondary" for="g-k-fl-@g.Id">ФЛ</label>
                                             <input type="radio" class="btn-check" id="g-k-ul-@g.Id"
-                                                   checked="@(g.Info.Kind == SubjectKind.UL)"
-                                                   @onchange="() => g.Info.Kind = SubjectKind.UL" />
+                                                   checked="@(g.Kind == SubjectKind.UL)"
+                                                   @onchange="() => g.Kind = SubjectKind.UL" />
                                             <label class="btn btn-outline-secondary" for="g-k-ul-@g.Id">ЮЛ</label>
                                         </div>
                                         <span class="ms-auto">
@@ -173,64 +373,67 @@
                                         </span>
                                     </div>
 
-                                    <div class="row g-3 mt-2">
-                                        <div class="col-6 col-lg-4">
-                                            <label class="form-label">
-                                                @(g.Info.Kind == SubjectKind.FL ? "ФИО" : "Наименование")
-                                            </label>
-                                            <input class="form-control"
-                                                   value="@(g.Info.Name)"
-                                                   @onchange="e => g.Info.Name = e.Value?.ToString() ?? string.Empty"
-                                                   placeholder="@(g.Info.Kind == SubjectKind.FL ? "Петров Пётр Петрович" : "ООО «Стройка»")" />
-                                        </div>
-                                        <div class="col-6 col-lg-2">
-                                            <label class="form-label">ИНН</label>
-                                            <input class="form-control"
-                                                   value="@(g.Info.Inn)"
-                                                   @onchange="e => g.Info.Inn = e.Value?.ToString() ?? string.Empty"
-                                                   placeholder="@(g.Info.Kind == SubjectKind.FL ? "10 цифр" : "12 цифр")" />
-                                        </div>
-
-                                        @if (g.Info.Kind == SubjectKind.UL)
-                                        {
+                                    @if (g.Kind == SubjectKind.FL)
+                                    {
+                                        <div class="row g-3 mt-2">
                                             <div class="col-6 col-lg-2">
-                                                <label class="form-label">КПП</label>
-                                                <input class="form-control" value="@(g.Info.Kpp)"
-                                                       @onchange="e => g.Info.Kpp = e.Value?.ToString()"
-                                                       placeholder="9 цифр" />
+                                                <label class="form-label">Фамилия</label>
+                                                <InputText class="form-control" @bind-Value="g.Fl.LastName" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">Имя</label>
+                                                <InputText class="form-control" @bind-Value="g.Fl.FirstName" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">Отчество</label>
+                                                <InputText class="form-control" @bind-Value="g.Fl.MiddleName" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">ИНН</label>
+                                                <InputText class="form-control" @bind-Value="g.Fl.TaxNum" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">Паспорт серия</label>
+                                                <InputText class="form-control" @bind-Value="g.Fl.DocSeries" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">Паспорт номер</label>
+                                                <InputText class="form-control" @bind-Value="g.Fl.DocNum" />
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="row g-3 mt-2">
+                                            <div class="col-6 col-lg-4">
+                                                <label class="form-label">Полное наименование</label>
+                                                <InputText class="form-control" @bind-Value="g.Ul.FullName" placeholder="ООО «Стройка»" />
+                                            </div>
+                                            <div class="col-6 col-lg-4">
+                                                <label class="form-label">Сокращённое наименование</label>
+                                                <InputText class="form-control" @bind-Value="g.Ul.ShortName" />
+                                            </div>
+                                            <div class="col-6 col-lg-2">
+                                                <label class="form-label">ИНН</label>
+                                                <InputText class="form-control" @bind-Value="g.Ul.TaxNum" />
                                             </div>
                                             <div class="col-6 col-lg-2">
                                                 <label class="form-label">ОГРН</label>
-                                                <input class="form-control" value="@(g.Info.Ogrn)"
-                                                       @onchange="e => g.Info.Ogrn = e.Value?.ToString()"
-                                                       placeholder="13 цифр" />
+                                                <InputText class="form-control" @bind-Value="g.Ul.RegNum" />
                                             </div>
-                                        }
-                                        else
-                                        {
-                                            <div class="col-6 col-lg-2">
-                                                <label class="form-label">Дата рождения</label>
-                                                <input class="form-control" value="@(g.Info.Dob)"
-                                                       @onchange="e => g.Info.Dob = e.Value?.ToString()"
-                                                       placeholder="dd.MM.yyyy" />
-                                            </div>
-                                            <div class="col-6 col-lg-2">
-                                                <label class="form-label">Паспорт</label>
-                                                <input class="form-control" value="@(g.Info.Passport)"
-                                                       @onchange="e => g.Info.Passport = e.Value?.ToString()"
-                                                       placeholder="серия, номер" />
-                                            </div>
-                                        }
-                                        <div class="col-12 @(g.Info.Kind == SubjectKind.UL ? "col-lg-6" : "col-lg-3")">
+                                        </div>
+                                    }
+
+                                    <div class="row g-3 mt-2">
+                                        <div class="col-12 col-lg-6">
                                             <label class="form-label">Поручительство</label>
-                                            <input class="form-control" value="@(g.Scope)"
-                                                   @onchange="e => g.Scope = e.Value?.ToString()"
-                                                   placeholder="солидарное / субсидиарное / доля…" />
+                                            <InputText class="form-control" @bind-Value="g.Note"
+                                                       placeholder="солидарное / субсидиарное / доля… (не выгружается в XML)" />
                                         </div>
                                     </div>
                                     @if (invalid)
                                     {
-                                        <div class="text-danger small mt-2">Укажите наименование и ИНН поручителя.</div>
+                                        <div class="text-danger small mt-2">Укажите ФИО (ФЛ) или наименование (ЮЛ) поручителя.</div>
                                     }
                                 </div>
                             }
@@ -249,27 +452,17 @@
 
 @code {
     private CreditApplication App { get; set; } = new();
+
+    // Локальные поля формы (маппятся в модель при сохранении)
+    private string PurposeCode { get; set; } = "19";
+    private decimal? AppSum { get; set; }
+    private string AppCurrency { get; set; } = "RUB";
+    private decimal? LoanSum { get; set; }
+    private string LoanCurrency { get; set; } = "RUB";
+
     private string? Error { get; set; }
     private Guid? Success { get; set; }
     private HashSet<Guid> BadGuarantors { get; set; } = [];
-
-    private void SetApplicantKind(SubjectKind kind)
-    {
-        App.Applicant.Kind = kind;
-        // Сбрасываем поля, не относящиеся к выбранному виду
-        if (kind == SubjectKind.UL)
-        {
-            App.Applicant.Dob = null;
-            App.Applicant.Passport = null;
-            App.Applicant.PassportIssuer = null;
-            App.Applicant.PassportDate = null;
-        }
-        else
-        {
-            App.Applicant.Kpp = null;
-            App.Applicant.Ogrn = null;
-        }
-    }
 
     private void AddGuarantor() => App.Guarantors.Add(new Guarantor());
 
@@ -284,41 +477,80 @@
         Error = null;
         BadGuarantors = [];
 
+        if (string.IsNullOrWhiteSpace(App.SourceFullName))
+        {
+            Error = "Укажите полное наименование источника (банка).";
+            return;
+        }
+
+        if (App.ApplicantKind == SubjectKind.FL)
+        {
+            if (string.IsNullOrWhiteSpace(App.ApplicantFl.LastName)
+                && string.IsNullOrWhiteSpace(App.ApplicantFl.FirstName))
+            {
+                Error = "Укажите фамилию и/или имя заявителя.";
+                return;
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(App.ApplicantUl.FullName))
+        {
+            Error = "Укажите полное наименование организации-заявителя.";
+            return;
+        }
+
         foreach (var g in App.Guarantors)
         {
-            if (string.IsNullOrWhiteSpace(g.Info.Name) || string.IsNullOrWhiteSpace(g.Info.Inn))
+            var nameOk = g.Kind == SubjectKind.FL
+                ? (!string.IsNullOrWhiteSpace(g.Fl.LastName) || !string.IsNullOrWhiteSpace(g.Fl.FirstName))
+                : !string.IsNullOrWhiteSpace(g.Ul.FullName);
+            if (!nameOk)
             {
                 BadGuarantors.Add(g.Id);
             }
         }
         if (BadGuarantors.Count > 0)
         {
-            Error = "У каждого поручителя должны быть заполнены наименование (ФИО) и ИНН.";
+            Error = "Укажите ФИО (ФЛ) или наименование (ЮЛ) каждого поручителя.";
             return;
         }
 
-        // Чистим поля, не относящиеся к виду, у заявителя и поручителей
-        CleanKind(App.Applicant);
-        foreach (var g in App.Guarantors) CleanKind(g.Info);
+        // Маппинг локальных полей в модель
+        App.PurposeCodes = string.IsNullOrWhiteSpace(PurposeCode) ? [] : [PurposeCode];
+        (App.ApplicationSum, App.ApplicationCurrency) = ToMoney(AppSum, AppCurrency);
+        (App.LoanSum, App.LoanCurrency) = ToMoney(LoanSum, LoanCurrency);
+
+        Normalize(App.ApplicantKind, App.ApplicantFl, App.ApplicantUl);
+        foreach (var g in App.Guarantors)
+        {
+            Normalize(g.Kind, g.Fl, g.Ul);
+        }
 
         var saved = Store.Save(App);
         Success = saved.Id;
         Nav.NavigateTo($"applications/{saved.Id}");
     }
 
-    private static void CleanKind(SubjectInfo s)
+    /// <summary>sum/currency выгружаются парой (оба или ни одного).</summary>
+    private static (string?, string?) ToMoney(decimal? sum, string? currency) =>
+        sum is null ? (null, null)
+        : (sum.Value.ToString("0.00", CultureInfo.InvariantCulture), (currency ?? "RUB").Trim().ToUpperInvariant());
+
+    /// <summary>Флаги HasTax/HasSnils/HasReg по фактическому заполнению.</summary>
+    private static void Normalize(SubjectKind kind, PersonData? fl, OrgData? ul)
     {
-        if (s.Kind == SubjectKind.UL)
+        if (kind == SubjectKind.FL && fl is not null)
         {
-            s.Dob = null;
-            s.Passport = null;
-            s.PassportIssuer = null;
-            s.PassportDate = null;
+            fl.TaxNum = fl.TaxNum?.Trim() ?? string.Empty;
+            fl.HasTax = !string.IsNullOrWhiteSpace(fl.TaxNum);
+            fl.Snils = fl.Snils?.Trim();
+            fl.HasSnils = !string.IsNullOrWhiteSpace(fl.Snils);
         }
-        else
+        else if (ul is not null)
         {
-            s.Kpp = null;
-            s.Ogrn = null;
+            ul.TaxNum = ul.TaxNum?.Trim();
+            ul.HasTax = !string.IsNullOrWhiteSpace(ul.TaxNum);
+            ul.RegNum = ul.RegNum.Trim();
+            ul.HasReg = !string.IsNullOrWhiteSpace(ul.RegNum);
         }
     }
 }

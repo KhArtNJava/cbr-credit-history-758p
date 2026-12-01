@@ -9,7 +9,9 @@
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
         <div>
             <h1 class="h3 mb-1">Обращения за кредитом</h1>
-            <p class="text-secondary mb-0">Заявки ФЛ и ЮЛ, включая обращения с поручителями</p>
+            <p class="text-secondary mb-0">
+                Заявки ФЛ и ЮЛ (схема ТТ 5.1, событие 1.1); XML выгружается по одному обращению на файл
+            </p>
         </div>
         <a class="btn btn-primary" href="applications/new">+ Новое обращение</a>
     </div>
@@ -30,8 +32,8 @@
                         <tr>
                             <th>Дата</th>
                             <th>Заявитель</th>
-                            <th>Банк</th>
-                            <th>Продукт</th>
+                            <th>Источник</th>
+                            <th>Цель</th>
                             <th class="text-end">Сумма</th>
                             <th>Поручители</th>
                             <th></th>
@@ -40,19 +42,36 @@
                     <tbody>
                         @foreach (var a in List)
                         {
+                            var applicantName = SubjectDisplay.DisplayName(a.ApplicantKind, a.ApplicantFl, a.ApplicantUl);
+                            var applicantInn = SubjectDisplay.DisplayInn(a.ApplicantKind, a.ApplicantFl, a.ApplicantUl);
                             <tr>
-                                <td class="text-nowrap">@a.Date.ToString("dd.MM.yyyy")</td>
+                                <td class="text-nowrap">@a.ApplicationDate.ToString("dd.MM.yyyy")</td>
                                 <td>
-                                    <span class="badge @(KindClass(a.Applicant.Kind))">@(a.Applicant.KindLabel)</span>
-                                    <span class="ms-1">@a.Applicant.Name</span>
-                                    @if (!string.IsNullOrWhiteSpace(a.Applicant.Inn))
+                                    <span class="badge @(KindClass(a.ApplicantKind))">@(a.ApplicantKind == SubjectKind.FL ? "ФЛ" : "ЮЛ")</span>
+                                    <span class="ms-1">@applicantName</span>
+                                    @if (!string.IsNullOrWhiteSpace(applicantInn))
                                     {
-                                        <small class="text-secondary d-block">ИНН @a.Applicant.Inn</small>
+                                        <small class="text-secondary d-block">ИНН @applicantInn</small>
                                     }
                                 </td>
-                                <td>@a.BankName</td>
-                                <td>@a.ProductType</td>
-                                <td class="text-end text-nowrap">@a.Amount.ToString("#,0.00", Ru) @a.Currency</td>
+                                <td>
+                                    @a.SourceFullName
+                                    @if (!string.IsNullOrWhiteSpace(a.SourceTaxNum))
+                                    {
+                                        <small class="text-secondary d-block">ИНН @a.SourceTaxNum</small>
+                                    }
+                                </td>
+                                <td class="small">@PurposeLabel(a)</td>
+                                <td class="text-end text-nowrap">
+                                    @if (!string.IsNullOrWhiteSpace(a.ApplicationSum))
+                                    {
+                                        @a.ApplicationSum @a.ApplicationCurrency
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">—</span>
+                                    }
+                                </td>
                                 <td>
                                     @if (a.Guarantors.Count == 0)
                                     {
@@ -63,12 +82,16 @@
                                         <span class="badge text-bg-light border">@a.Guarantors.Count</span>
                                         @foreach (var g in a.Guarantors)
                                         {
-                                            <span class="badge ms-1 @(KindClass(g.Info.Kind))" title="@(g.Info.Name)">@(g.Info.KindLabel)</span>
+                                            <span class="badge ms-1 @(KindClass(g.Kind))" title="@g.DisplayName">
+                                                @(g.Kind == SubjectKind.FL ? "ФЛ" : "ЮЛ")
+                                            </span>
                                         }
                                     }
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
                                     <a class="btn btn-sm btn-outline-primary" href="applications/@a.Id">Открыть</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="api/applications/@a.Id/xml"
+                                       download title="Скачать XML по схеме ТТ 5.1 (корень Document)">XML</a>
                                 </td>
                             </tr>
                         }
@@ -76,15 +99,22 @@
                 </table>
             </div>
         </div>
+        <p class="small text-secondary mt-2 mb-0">
+            XML формируется строго по XSD ТТ 5.1 (корневой <code>Document</code>), на сервере проходит валидацию по схеме.
+        </p>
     }
 </div>
 
 @code {
-    private static readonly System.Globalization.CultureInfo Ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
-
     private IReadOnlyList<CreditApplication> List { get; set; } = [];
 
     protected override void OnInitialized() => List = Store.GetList();
 
     private static string KindClass(SubjectKind k) => k == SubjectKind.FL ? "text-bg-primary" : "text-bg-success";
+
+    private static string PurposeLabel(CreditApplication a)
+    {
+        if (a.PurposeCodes.Count == 0) return "—";
+        return string.Join("; ", a.PurposeCodes.Select(c => References.Labeled(References.LoanGoals, c)));
+    }
 }

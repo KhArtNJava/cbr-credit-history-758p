@@ -37,6 +37,9 @@ public class XsdCatalogService
 
     private readonly string _xsdDirectory;
 
+    /// <summary>Каталог со XSD-схемами ТТ 5.1 (для валидатора и других потребителей).</summary>
+    public string XsdDirectory => _xsdDirectory;
+
     public XsdCatalogService(IHostEnvironment env)
     {
         // Ищем tt_5_1 рядом с корнем проекта приложения (каталог документации).

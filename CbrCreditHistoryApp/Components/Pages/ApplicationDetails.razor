@@ -17,13 +17,34 @@
     {
         <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
             <div>
-                <h1 class="h3 mb-1">Обращение от @App.Date.ToString("dd.MM.yyyy")</h1>
+                <h1 class="h3 mb-1">
+                    Обращение от @App.ApplicationDate.ToString("dd.MM.yyyy")
+                    <span class="badge text-bg-secondary align-middle">
+                        @(App.ApplicantKind == SubjectKind.FL ? "заявитель — ФЛ" : "заявитель — ЮЛ")
+                    </span>
+                </h1>
                 <p class="text-secondary mb-0">
-                    @App.Amount.ToString("#,0.00", Ru) @App.Currency · @App.BankName · @App.ProductType
+                    @App.SourceFullName
+                    @if (!string.IsNullOrWhiteSpace(App.ApplicationSum))
+                    {
+                        <text>· @App.ApplicationSum @App.ApplicationCurrency</text>
+                    }
+                    @if (App.PurposeCodes.Count > 0)
+                    {
+                        <text>· @PurposeLabel</text>
+                    }
+                </p>
+                <p class="small text-secondary mb-0">
+                    УИД обращения: <code>@App.Uid</code> ·
+                    regNumberDoc: <code>@App.RegNumberDoc</code>
                 </p>
             </div>
             <div class="d-flex gap-2">
                 <a class="btn btn-sm btn-outline-secondary" href="applications">← К списку</a>
+                <a class="btn btn-sm btn-primary" href="api/applications/@Id/xml" download
+                   title="Скачать XML по схеме ТТ 5.1 (корень Document), с серверной валидацией по XSD">
+                    ⬇ XML (ТТ 5.1)
+                </a>
                 <button class="btn btn-sm @(ConfirmDelete ? "btn-danger" : "btn-outline-danger")"
                         @onclick="Delete">
                     @(ConfirmDelete ? "Подтвердить удаление?" : "Удалить")
@@ -32,63 +53,102 @@
         </div>
 
         <div class="row g-4">
+            <!-- ================= Источник (блок 46) ================= -->
             <div class="col-lg-6">
                 <div class="card shadow-sm h-100">
-                    <div class="card-header d-flex align-items-center gap-2">
-                        <span class="badge @(KindClass(App.Applicant.Kind))">@(App.Applicant.KindLabel)</span>
-                        <h2 class="h5 mb-0">Заявитель</h2>
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Источник <span class="text-secondary small">— блок 46</span></h2>
                     </div>
                     <div class="card-body">
                         <dl class="row mb-0">
-                            <dt class="col-sm-5 text-secondary">@(App.Applicant.Kind == SubjectKind.FL ? "ФИО" : "Наименование")</dt>
-                            <dd class="col-sm-7">@App.Applicant.Name</dd>
-                            <dt class="col-sm-5 text-secondary">ИНН</dt>
-                            <dd class="col-sm-7">@App.Applicant.Inn</dd>
-                            @if (App.Applicant.Kind == SubjectKind.UL)
+                            <dt class="col-sm-5 text-secondary">Наименование</dt>
+                            <dd class="col-sm-7">@App.SourceFullName</dd>
+                            <dt class="col-sm-5 text-secondary">Код источника</dt>
+                            <dd class="col-sm-7">@References.Labeled(References.SourceTypes, App.SourceCode)</dd>
+                            @if (!string.IsNullOrWhiteSpace(App.SourceShortName))
                             {
-                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Kpp))
-                                {
-                                    <dt class="col-sm-5 text-secondary">КПП</dt>
-                                    <dd class="col-sm-7">@App.Applicant.Kpp</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Ogrn))
-                                {
-                                    <dt class="col-sm-5 text-secondary">ОГРН</dt>
-                                    <dd class="col-sm-7">@App.Applicant.Ogrn</dd>
-                                }
+                                <dt class="col-sm-5 text-secondary">Сокр. наименование</dt>
+                                <dd class="col-sm-7">@App.SourceShortName</dd>
                             }
-                            else
+                            @if (!string.IsNullOrWhiteSpace(App.SourceTaxNum))
                             {
-                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Dob))
-                                {
-                                    <dt class="col-sm-5 text-secondary">Дата рождения</dt>
-                                    <dd class="col-sm-7">@App.Applicant.Dob</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(App.Applicant.Passport))
-                                {
-                                    <dt class="col-sm-5 text-secondary">Паспорт</dt>
-                                    <dd class="col-sm-7">@App.Applicant.Passport</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(App.Applicant.PassportIssuer))
-                                {
-                                    <dt class="col-sm-5 text-secondary">Кем выдан</dt>
-                                    <dd class="col-sm-7">@App.Applicant.PassportIssuer</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(App.Applicant.PassportDate))
-                                {
-                                    <dt class="col-sm-5 text-secondary">Дата выдачи</dt>
-                                    <dd class="col-sm-7">@App.Applicant.PassportDate</dd>
-                                }
+                                <dt class="col-sm-5 text-secondary">ИНН</dt>
+                                <dd class="col-sm-7">@App.SourceTaxNum (@References.Labeled(References.TaxpayerTypes, App.SourceTaxCode))</dd>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(App.SourceRegNum))
+                            {
+                                <dt class="col-sm-5 text-secondary">Рег. номер</dt>
+                                <dd class="col-sm-7">@App.SourceRegNum</dd>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(App.SourceLei))
+                            {
+                                <dt class="col-sm-5 text-secondary">LEI</dt>
+                                <dd class="col-sm-7">@App.SourceLei</dd>
+                            }
+                            <dt class="col-sm-5 text-secondary">Дата кредитной информации</dt>
+                            <dd class="col-sm-7">@App.SourceCreditInfoDate.ToString("dd.MM.yyyy")</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= Параметры обращения (блок 55/45) ================= -->
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-0">Обращение <span class="text-secondary small">— блок 55/45</span></h2>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-5 text-secondary">Способ подачи</dt>
+                            <dd class="col-sm-7">@References.Labeled(References.AppealWays, App.WayCode)</dd>
+                            <dt class="col-sm-5 text-secondary">Стадия</dt>
+                            <dd class="col-sm-7">
+                                @References.Labeled(References.AppealReviewStages, App.StageCode)
+                                (от @App.StageDate.ToString("dd.MM.yyyy"))
+                            </dd>
+                            <dt class="col-sm-5 text-secondary">Вид обращения</dt>
+                            <dd class="col-sm-7">@References.Labeled(References.AppealTypes, App.ApplicationCode)</dd>
+                            @if (!string.IsNullOrWhiteSpace(App.ApplicationNum))
+                            {
+                                <dt class="col-sm-5 text-secondary">Номер обращения</dt>
+                                <dd class="col-sm-7">@App.ApplicationNum</dd>
+                            }
+                            @if (App.ApprovalEndDate is not null)
+                            {
+                                <dt class="col-sm-5 text-secondary">Окончание рассмотрения</dt>
+                                <dd class="col-sm-7">@App.ApprovalEndDate.Value.ToString("dd.MM.yyyy")</dd>
+                            }
+                            <dt class="col-sm-5 text-secondary">Платформа</dt>
+                            <dd class="col-sm-7">@(App.PlatformExist ? "используется" : "не используется")</dd>
+                            @if (App.LoanSum is not null)
+                            {
+                                <dt class="col-sm-5 text-secondary">Одобренный займ</dt>
+                                <dd class="col-sm-7">@App.LoanSum @App.LoanCurrency</dd>
                             }
                         </dl>
                     </div>
                 </div>
             </div>
 
+            <!-- ================= Заявитель ================= -->
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header d-flex align-items-center gap-2">
+                        <span class="badge @(KindClass(App.ApplicantKind))">@(App.ApplicantKind == SubjectKind.FL ? "ФЛ" : "ЮЛ")</span>
+                        <h2 class="h5 mb-0">Заявитель (role="1")</h2>
+                    </div>
+                    <div class="card-body">
+                        @SubjectCard(App.ApplicantKind, App.ApplicantFl, App.ApplicantUl)
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= Поручители ================= -->
             <div class="col-lg-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header">
-                        <h2 class="h5 mb-0">Поручители (@App.Guarantors.Count)</h2>
+                        <h2 class="h5 mb-0">Поручители (@App.Guarantors.Count) <span class="text-secondary small">role="2"</span></h2>
                     </div>
                     <div class="card-body">
                         @if (App.Guarantors.Count == 0)
@@ -103,24 +163,29 @@
                                 <div class="border rounded p-3 @(i < App.Guarantors.Count - 1 ? "mb-3" : "")">
                                     <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
                                         <strong>Поручитель @(i + 1)</strong>
-                                        <span class="badge @(KindClass(g.Info.Kind))">@(g.Info.KindLabel)</span>
-                                        <span>@g.Info.Name</span>
-                                        @if (!string.IsNullOrWhiteSpace(g.Scope))
+                                        <span class="badge @(KindClass(g.Kind))">@(g.Kind == SubjectKind.FL ? "ФЛ" : "ЮЛ")</span>
+                                        <span>@g.DisplayName</span>
+                                        @if (!string.IsNullOrWhiteSpace(g.Note))
                                         {
-                                            <span class="badge text-bg-light border">@g.Scope</span>
+                                            <span class="badge text-bg-light border">@g.Note</span>
                                         }
                                     </div>
                                     <div class="small text-secondary">
-                                        ИНН @g.Info.Inn
-                                        @if (g.Info.Kind == SubjectKind.UL)
+                                        @if (!string.IsNullOrWhiteSpace(g.DisplayInn))
                                         {
-                                            @if (!string.IsNullOrWhiteSpace(g.Info.Kpp)) { <text> · КПП @g.Info.Kpp</text> }
-                                            @if (!string.IsNullOrWhiteSpace(g.Info.Ogrn)) { <text> · ОГРН @g.Info.Ogrn</text> }
+                                            <text>ИНН @g.DisplayInn</text>
                                         }
-                                        else
+                                        @if (g.Kind == SubjectKind.FL && g.Fl.BirthDate is not null)
                                         {
-                                            @if (!string.IsNullOrWhiteSpace(g.Info.Dob)) { <text> · род. @g.Info.Dob</text> }
-                                            @if (!string.IsNullOrWhiteSpace(g.Info.Passport)) { <text> · паспорт @g.Info.Passport</text> }
+                                            <text> · род. @g.Fl.BirthDate.Value.ToString("dd.MM.yyyy")</text>
+                                        }
+                                        @if (g.Kind == SubjectKind.FL && (!string.IsNullOrWhiteSpace(g.Fl.DocSeries) || !string.IsNullOrWhiteSpace(g.Fl.DocNum)))
+                                        {
+                                            <text> · паспорт @(g.Fl.DocSeries) @(g.Fl.DocNum)</text>
+                                        }
+                                        @if (g.Kind == SubjectKind.UL && !string.IsNullOrWhiteSpace(g.Ul.RegNum))
+                                        {
+                                            <text> · ОГРН @g.Ul.RegNum</text>
                                         }
                                     </div>
                                 </div>
@@ -134,8 +199,11 @@
                 <p class="small text-secondary mb-0">
                     Создано: @App.CreatedAt.ToString("dd.MM.yyyy HH:mm")
                     @if (App.ModifiedAt is not null) { <text> · изменено: @App.ModifiedAt.Value.ToString("dd.MM.yyyy HH:mm")</text> }
-                    <span class="ms-2">Соответствие XML: событие обращения (FL_Event/UL_Event) + сведения о поручителе — см. схемы
-                    <a href="schemes">XSD-5.1</a>.</span>
+                    <span class="ms-2">
+                        XML: одно обращение — один файл, корень <code>Document</code> (ТТ 5.1),
+                        событие 1.1 у всех субъектов; валидация по XSD —
+                        <a href="schemes">каталог схем</a>.
+                    </span>
                 </p>
             </div>
         </div>
@@ -143,15 +211,17 @@
 </div>
 
 @code {
-    private static readonly System.Globalization.CultureInfo Ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
-
     [Parameter] public Guid Id { get; set; }
 
     private CreditApplication? App { get; set; }
+    private bool ConfirmDelete { get; set; }
 
     protected override void OnInitialized() => App = Store.GetById(Id);
 
-    private bool ConfirmDelete { get; set; }
+    private string PurposeLabel =>
+        App is null ? "—" :
+        App.PurposeCodes.Count == 0 ? "—" :
+        string.Join("; ", App.PurposeCodes.Select(c => References.Labeled(References.LoanGoals, c)));
 
     private static string KindClass(SubjectKind k) => k == SubjectKind.FL ? "text-bg-primary" : "text-bg-success";
 
@@ -166,4 +236,55 @@
         Store.Delete(Id);
         Nav.NavigateTo("applications");
     }
+
+    private RenderFragment SubjectCard(SubjectKind kind, PersonData? fl, OrgData? ul) => builder =>
+    {
+        var seq = 1; // OpenElement/AddAttribute/AddContent требуют уникальные sequence-номера
+        void Row(string label, string value)
+        {
+            builder.OpenElement(seq++, "dt");
+            builder.AddAttribute(seq++, "class", "col-sm-5 text-secondary");
+            builder.AddContent(seq++, label);
+            builder.CloseElement();
+            builder.OpenElement(seq++, "dd");
+            builder.AddAttribute(seq++, "class", "col-sm-7");
+            builder.AddContent(seq++, value);
+            builder.CloseElement();
+        }
+
+        if (kind == SubjectKind.FL && fl is not null)
+        {
+            builder.OpenElement(0, "dl");
+            builder.AddAttribute(1, "class", "row mb-0");
+            Row("ФИО", $"{fl.LastName} {fl.FirstName} {fl.MiddleName}".Trim());
+            if (fl.BirthDate is not null) Row("Дата рождения", fl.BirthDate.Value.ToString("dd.MM.yyyy"));
+            if (!string.IsNullOrWhiteSpace(fl.DocSeries) || !string.IsNullOrWhiteSpace(fl.DocNum))
+            {
+                Row("Паспорт", $"{References.Labeled(References.IdentifyDocs, fl.DocCode)}: серия {fl.DocSeries}, № {fl.DocNum}");
+            }
+            if (fl.DocIssueDate is not null) Row("Дата выдачи", fl.DocIssueDate.Value.ToString("dd.MM.yyyy"));
+            if (!string.IsNullOrWhiteSpace(fl.DocIssuer)) Row("Кем выдан", fl.DocIssuer);
+            if (fl.HasTax && !string.IsNullOrWhiteSpace(fl.TaxNum)) Row("ИНН", fl.TaxNum);
+            if (fl.HasSnils && !string.IsNullOrWhiteSpace(fl.Snils)) Row("СНИЛС", fl.Snils);
+            Row("Гражданство", References.Labeled(References.ForeignerCodes, fl.ForeignerCode));
+            builder.CloseElement();
+        }
+        else if (ul is not null)
+        {
+            builder.OpenElement(0, "dl");
+            builder.AddAttribute(1, "class", "row mb-0");
+            Row("Наименование", ul.FullName);
+            Row("Сокр. наименование", ul.ShortName);
+            var addr = string.Join(", ", new[] { ul.Street, ul.House, ul.Apart }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            if (!string.IsNullOrWhiteSpace(addr)) Row("Адрес", addr);
+            if (ul.HasTax && !string.IsNullOrWhiteSpace(ul.TaxNum)) Row("ИНН", ul.TaxNum);
+            if (ul.HasReg && !string.IsNullOrWhiteSpace(ul.RegNum)) Row("ОГРН", ul.RegNum);
+            if (!string.IsNullOrWhiteSpace(ul.Email)) Row("E-mail", ul.Email);
+            builder.CloseElement();
+        }
+        else
+        {
+            builder.AddMarkupContent(0, "<p class='text-secondary mb-0'>Сведения не заполнены.</p>");
+        }
+    };
 }
