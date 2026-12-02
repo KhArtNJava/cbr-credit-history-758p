@@ -1,6 +1,7 @@
 # Прогресс — выгрузка обращений в XML по XSD ТТ 5.1
 
 ## Статус: ✅ Готово (сборка чистая, приложение работает, XML валиден)
+## Статус 2026-12-02: ✅ Экспортер переделан на xscgen-классы + XmlSerializer (XML идентичен по смыслу, валиден, задеплоен)
 
 ### Что сделано
 1. **Модель и формы** — `Models/CreditApplication.cs` (CreditApplication + PersonData + OrgData + Guarantor),
@@ -48,3 +49,56 @@ XML валиден (0 ошибок), эндпоинт 200. В data/applications.
 - `4ccdddb` — переделка ТТ 5.1 (модель, формы, экспортер, валидатор, УИД, справочники, эндпоинт, миграция)
 - `2798a6c` — data/applications.json + .work/progress.md в репозитории (ignore снят)
 - `ccf9f21` — данные: обращение «Вектор Сталь» (HEAD, main)
+
+---
+
+## 2026-12-02: переделка экспортера на xscgen-классы + XmlSerializer
+
+Задание: «переделать проект CbrCreditHistoryApp на использование классов, сгенерированных
+с помощью xscgen, вместо создания XML с нуля посредством XElement».
+
+### Что сделано
+1. **Проект `Tt51Models/`** (новый, в корне репо):
+   - `CbrCreditHistoryApp.Models.TT51.cs` — 564 класса, namespace `CbrCreditHistoryApp.Models.TT51`
+     (сгенерировано: `xscgen -n CbrCreditHistoryApp.Models.TT51 --es ../tt_5_1/*.xsd`;
+      `--es` — enumAsString, т.к. коды `"1.1"`/`"11"` дают коллизии имён enum).
+   - `Tt51Models.csproj` (net10.0). **НЕ закоммичен — ждёт решения.**
+2. **`CbrCreditHistoryApp.csproj`** — добавлен `<ProjectReference Include="..\Tt51Models\Tt51Models.csproj" />`.
+3. **`Services/ApplicationsXmlExporter.cs` — переписан целиком** (был XElement, 311 строк → строит граф
+   `Document` из `Tt51Models` и сериализует `XmlSerializer`):
+   - `Document` (attr SchemaVersion="5.1", Inn, Ogrn, SourceId, RegNumberDoc, DateTimeDoc, SubjectsCount,
+     GroupBlocksCount) → `Source.Fl46Ul36OrgSource` (блок 46) → `Data.SubjectFl[]/SubjectUl[]`
+     (Title + Events → FlEvent11/UlEvent11 → Fl55Application/Ul45Application, operationCode="A").
+   - existType-пары (`*_0`/`*_1`): выбранная = `string.Empty` (пустой элемент), другая = null (опущена).
+   - `sum`/`loanSum` — `decimal.Parse(Invariant)` + `SumSpecified/LoanSumSpecified=true` (оба с currency — либо оба, либо ни одного).
+   - `PurposeCode` — коллекция, `Add` на каждый код.
+   - `XsdValidator.cs` — без изменений (валидация по XSD остаётся на сервере).
+4. **Пост-процессинг xs:date** — `XmlSerializer` пишет `DateTime` как `yyyy-MM-ddTHH:mm:ss` (Kind=Unspecified,
+   без offset), что не проходит валидацию `xs:date` (нужна только дата). Regex `XsdDateFix` по белому списку
+   элементов (`applicationDate|stageDate|approvalEndDate|stageEndDate|endDate|sourceCreditInfoDate|date`)
+   обирает `T00:00:00` **только если за датой нет `+`/`-`** (lookahead `(?![+-])`) — не задевает `eventDateTime`/`dateTimeDoc`,
+   у которых Kind=Local → с offset.
+   **Примечание:** `eventDateTimeType` (BKIApiCommonTypes.xsd:330) требует строго 25 символов
+   `(19|20)\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}` — без дробных секунд. `AsLocal()` обирает
+   миллисекунды, иначе `.737453` ломает паттерн.
+
+### Найденные и исправленные ошибки
+- `CS0246 XmlSerializer` — не хватало `using System.Xml.Serialization;`.
+- `CS0200 TaxNumGroupFl46Ul36OrgSource read-only` — в `Fl46Ul36OrgSourceType` это `Collection<T>` с `private set`;
+  исправлено: `.Add(new ...)` вместо `= new ...`.
+- `eventDateTimeType` Pattern: `DateTime.Now` несёт микросекунды (`.737453`) → `AsLocal()` обирает до секунд.
+- **Кодировка:** `XmlWriter` в `StringBuilder` всегда пишет `encoding="utf-16"` в декларацию (даже с
+  `Settings.Encoding=UTF8` — проверено тестом в `/tmp/opencode/xmlenc/`), при этом эндпоинт отдаёт UTF-8 →
+  несовпадение. Исправлено: сериализация в **`MemoryStream`** (писатель реально кодирует в UTF-8),
+  `Encoding.UTF8.GetString(...)` → декларация `utf-8` = фактическая кодировка.
+
+### Проверено
+- Сборка: **0 ошибок, 0 warnings**.
+- Валидация XSD обеих записей (харнес `/tmp/opencode/xmlexp/`): **ФЛ `ab6f3145…` — valid=True errors=0;
+  ЮЛ `f961c7eb…` — valid=True errors=0**.
+- **Смысловое сравнение** старого (XElement) и нового (XmlSerializer) XML (Python, нормализация дерева,
+  отброс деклараций): **ИВАНОВ — ИДЕНТИЧНЫ; ВЕКТОР — ИДЕНТИЧНЫ** (все элементы, атрибуты, текст 1-в-1).
+- Приложение перезапущено (pid на :5072), `GET /api/applications/{id}/xml` для обеих записей → **HTTP 200**,
+  `content-type: application/xml; charset=utf-8`, декларация `encoding="utf-8"`,
+  `T00:00:00` остался только в атрибутах `dateTimeDoc`/`eventDateTime` (с offset `+03:00` — легально).
+- В data/applications.json — 2 записи (Иванов ФЛ; Вектор Сталь ЮЛ + 2 поручителя).
