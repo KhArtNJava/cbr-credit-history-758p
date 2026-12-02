@@ -102,3 +102,7 @@ XML валиден (0 ошибок), эндпоинт 200. В data/applications.
   `content-type: application/xml; charset=utf-8`, декларация `encoding="utf-8"`,
   `T00:00:00` остался только в атрибутах `dateTimeDoc`/`eventDateTime` (с offset `+03:00` — легально).
 - В data/applications.json — 2 записи (Иванов ФЛ; Вектор Сталь ЮЛ + 2 поручителя).
+
+### Git (запушено)
+- `cf033b3` (HEAD, main) — Экспортер XML: XElement → xscgen-классы (Tt51Models) + XmlSerializer
+  (Tt51Models/ закоммичена: CbrCreditHistoryApp.Models.TT51.cs + Tt51Models.csproj; bin/obj в .gitignore).
