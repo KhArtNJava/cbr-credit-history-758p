@@ -10,8 +10,8 @@ namespace CbrCreditHistoryApp.Services;
 
 /// <summary>
 /// Выгрузка обращения в XML строго по схеме ТТ 5.1 (версия 5.1) через сгенерированные
-/// xscgen-классы (проект <c>Tt51Models</c>, пространство имён <c>CbrCreditHistoryApp.Models.TT51</c>)
-/// и <see cref="XmlSerializer"/>: корневой элемент <c>Document</c> (Main.xsd) →
+/// xscgen-классы (<c>Models/TT51/CbrCreditHistoryApp.Models.TT51.cs</c>,
+/// пространство имён <c>CbrCreditHistoryApp.Models.TT51</c>) и <see cref="XmlSerializer"/>: корневой элемент <c>Document</c> (Main.xsd) →
 /// <c>Source</c> (блок 46 — источник) → <c>Data</c> (субъекты: заявитель + поручители;
 /// у каждого событие 1.1 <c>FL_Event_1_1</c>/<c>UL_Event_1_1</c>, operationCode="A",
 /// с блоком 55/45).

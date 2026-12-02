@@ -1,5 +1,9 @@
 # Прогресс — выгрузка обращений в XML по XSD ТТ 5.1
 
+## Правило (2026-12-02, от пользователя)
+**По окончанию выполнения задачи и успешного запуска приложения — ВСЕГДА делать коммит и пуш**
+(без отдельной просьбы).
+
 ## Статус: ✅ Готово (сборка чистая, приложение работает, XML валиден)
 ## Статус 2026-12-02: ✅ Экспортер переделан на xscgen-классы + XmlSerializer (XML идентичен по смыслу, валиден, задеплоен)
 
@@ -58,12 +62,13 @@ XML валиден (0 ошибок), эндпоинт 200. В data/applications.
 с помощью xscgen, вместо создания XML с нуля посредством XElement».
 
 ### Что сделано
-1. **Проект `Tt51Models/`** (новый, в корне репо):
-   - `CbrCreditHistoryApp.Models.TT51.cs` — 564 класса, namespace `CbrCreditHistoryApp.Models.TT51`
-     (сгенерировано: `xscgen -n CbrCreditHistoryApp.Models.TT51 --es ../tt_5_1/*.xsd`;
+1. **Сгенерированные классы** (первоначально отдельный проект `Tt51Models/` в корне репо,
+   позже перенесены внутрь приложения — см. ниже):
+   - `CbrCreditHistoryApp/Models/TT51/CbrCreditHistoryApp.Models.TT51.cs` — 564 класса,
+     namespace `CbrCreditHistoryApp.Models.TT51`
+     (сгенерировано: `xscgen -n CbrCreditHistoryApp.Models.TT51 --es tt_5_1/*.xsd`;
       `--es` — enumAsString, т.к. коды `"1.1"`/`"11"` дают коллизии имён enum).
-   - `Tt51Models.csproj` (net10.0). **НЕ закоммичен — ждёт решения.**
-2. **`CbrCreditHistoryApp.csproj`** — добавлен `<ProjectReference Include="..\Tt51Models\Tt51Models.csproj" />`.
+   - net10.0.
 3. **`Services/ApplicationsXmlExporter.cs` — переписан целиком** (был XElement, 311 строк → строит граф
    `Document` из `Tt51Models` и сериализует `XmlSerializer`):
    - `Document` (attr SchemaVersion="5.1", Inn, Ogrn, SourceId, RegNumberDoc, DateTimeDoc, SubjectsCount,
@@ -106,3 +111,19 @@ XML валиден (0 ошибок), эндпоинт 200. В data/applications.
 ### Git (запушено)
 - `cf033b3` (HEAD, main) — Экспортер XML: XElement → xscgen-классы (Tt51Models) + XmlSerializer
   (Tt51Models/ закоммичена: CbrCreditHistoryApp.Models.TT51.cs + Tt51Models.csproj; bin/obj в .gitignore).
+
+### 2026-12-02 (2): перенос сгенерированных классов в CbrCreditHistoryApp
+Задание: «перенеси сгенерированные классы из проекта Tt51Models в проект CbrCreditHistoryApp».
+- `git mv Tt51Models/CbrCreditHistoryApp.Models.TT51.cs CbrCreditHistoryApp/Models/TT51/`
+  (папка соответствует namespace `CbrCreditHistoryApp.Models.TT51`).
+- `Tt51Models/` удалён (csproj удалён, bin/obj зачищены); из `CbrCreditHistoryApp.csproj`
+  убран `<ProjectReference Include="..\Tt51Models\Tt51Models.csproj" />`.
+- Комментарий в `ApplicationsXmlExporter.cs` обновлён (указана новая папка `Models/TT51/`).
+- Оба csproj были net10.0 + Nullable/ImplicitUsings — свойств не потеряно;
+  `NoWarn CS1591` не понадобился (у сгенерированного кода есть XML-доки) — сборка 0 warnings.
+- **Регенерация классов при правках XSD (новая процедура):**
+  `cd CbrCreditHistoryApp/Models/TT51 && xscgen -n CbrCreditHistoryApp.Models.TT51 --es ../../../tt_5_1/*.xsd`
+  (файл перезапишется на месте; старое имя файла `CbrCreditHistoryApp.Models.TT51.cs` сохраняется).
+- Проверено: сборка 0 ошибок/0 warnings; валидация XSD обеих записей — valid=True errors=0;
+  приложение перезапущено, эндпоинты → HTTP 200 (`application/xml; charset=utf-8`).
+- Статус git: перенос закоммичен и запушен по правилу (приложение запущено успешно, эндпоинты 200).
