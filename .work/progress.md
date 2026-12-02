@@ -127,3 +127,11 @@ XML валиден (0 ошибок), эндпоинт 200. В data/applications.
 - Проверено: сборка 0 ошибок/0 warnings; валидация XSD обеих записей — valid=True errors=0;
   приложение перезапущено, эндпоинты → HTTP 200 (`application/xml; charset=utf-8`).
 - Статус git: перенос закоммичен и запушен по правилу — `bceed65` (git rename на 100%).
+
+### 2026-12-02 (3): SQL Server — БД проекта
+- SQL Server 2025 (17.0.5065.9) на localhost:1433; логин `sa`, пароль — у пользователя (в репо НЕ записан).
+- **Создана БД `CbrCreditHistoryApp`**: ONLINE, MULTI_USER, FULL recovery, compatibility_level 170.
+- Тулза администрирования (C#, Microsoft.Data.SqlClient): `/tmp/opencode/mssql/`
+  (команды: `list`, `create <имя>`, `info <имя>`, либо произвольный SELECT).
+- Таблиц пока нет (только база). Приложение пока работает на JSON-хранилище `ApplicationStore`;
+  строки подключения в проект не добавлялись — ждёт задачи по переносу данных на SQL Server.
