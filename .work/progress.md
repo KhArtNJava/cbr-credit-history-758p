@@ -135,3 +135,16 @@ XML валиден (0 ошибок), эндпоинт 200. В data/applications.
   (команды: `list`, `create <имя>`, `info <имя>`, либо произвольный SELECT).
 - Таблиц пока нет (только база). Приложение пока работает на JSON-хранилище `ApplicationStore`;
   строки подключения в проект не добавлялись — ждёт задачи по переносу данных на SQL Server.
+
+### 2026-12-03: логин приложения + права на БД
+- Создан серверный логин **`cbr_ch_app`** (пароль выдал пользователь; **в репозиторий НЕ записан**).
+  Параметры: `CHECK_POLICY=OFF`, `CHECK_EXPIRATION=OFF`, `DEFAULT_DATABASE=CbrCreditHistoryApp`.
+- В БД `CbrCreditHistoryApp` создан пользователь `cbr_ch_app` (`SQL_USER`, `DEFAULT_SCHEMA=dbo`)
+  и добавлен в роль **`db_owner`** (полные права: CREATE/ALTER/DROP таблиц, DML, и т.д.).
+- Проверено: логин активен (`is_disabled=0`), пользователь в `db_owner`,
+  реальное подключение под `cbr_ch_app` работает и запись возможна
+  (write-тест: CREATE/INSERT/SELECT/DROP таблицы → `TESTLOGIN OK`).
+- Скрипт создания: `/tmp/opencode/mssql/create_login.sql` (локально, не в репо).
+  Проверка: `/tmp/opencode/mssql/verify_login.sql` + `testlogin cbr_ch_app <пароль> CbrCreditHistoryApp`.
+- Строка подключения для приложения (без пароля в репо, пароль — у пользователя):
+  `Server=localhost,1433;Database=CbrCreditHistoryApp;User Id=cbr_ch_app;Password=<пароль>;TrustServerCertificate=True`
